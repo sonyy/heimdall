@@ -204,15 +204,33 @@ bot.on('message', async (msg) => {
   }
 });
 
-// ─── Poll Loop ───────────────────────────────────────────────────────────────
+// ─── Poll Loop (scheduler interval per fitur) ─────────────────────────────
+// Satu timer; tiap fitur punya interval sendiri (`<prefix>_interval` dari
+// config, default di FEATURE_INTERVAL_DEFAULT). lastRunAt hanya di-update
+// SETELAH pollTick sukses — kalau fitur error, dicoba lagi di tick berikutnya
+// (bukan nunggu interval penuh). Parity dgn perilaku lama: modul hanya set
+// lastPollAt setelah fetch/scrape sukses.
+const FEATURE_INTERVAL_DEFAULT = {
+  st: 30000, rsi: 30000, fj: 30000, fs: 900000, fw: 1800000, m2: 21600000,
+};
+const lastRunAt = {};
+
 async function poll() {
-  const interval = Number(getConfig('pollIntervalMs', '60000'));
+  const tickMs = Number(getConfig('pollIntervalMs', '60000'));
+  const now = Date.now();
   for (const feat of features) {
-    if (feat.pollTick) {
-      try { await feat.pollTick(); } catch (e) { console.error(`Poll [${feat.prefix}]:`, e.message); }
+    if (!feat.pollTick) continue;
+    const key = feat.prefix.slice(0, -1); // 'm2_'/'fs_' → 'm2'/'fs'
+    const intervalMs = Number(getConfig(`${key}_interval`, String(FEATURE_INTERVAL_DEFAULT[key] ?? tickMs)));
+    if (now - (lastRunAt[key] || 0) < intervalMs) continue;
+    try {
+      await feat.pollTick();
+      lastRunAt[key] = Date.now();
+    } catch (e) {
+      console.error(`Poll [${feat.prefix}]:`, e.message);
     }
   }
-  setTimeout(poll, interval);
+  setTimeout(poll, tickMs);
 }
 
 // ─── Polling Watchdog ──────────────────────────────────────────────────────
