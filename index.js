@@ -7,6 +7,7 @@ const fjNews = require('./lib/financialjuice');
 const fsFlows = require('./lib/farside');
 const fwNotif = require('./lib/fedwatch');
 const rsiBot = require('./lib/rsi-bot');
+const m2Mon = require('./lib/m2-monitor');
 
 // ─── Process-level safety nets (prevent silent exits) ─────────────────────
 process.on('uncaughtException', (e) => {
@@ -32,7 +33,8 @@ const fj = fjNews.register(bot, CHAT_ID);
 const fsd = fsFlows.register(bot, CHAT_ID);
 const fw = fwNotif.register(bot, CHAT_ID);
 const rsi = rsiBot.register(bot, CHAT_ID);
-const features = [st, bt, fj, fsd, fw, rsi];
+const m2 = m2Mon.register(bot, CHAT_ID);
+const features = [st, bt, fj, fsd, fw, rsi, m2];
 
 // ─── Shared sendMenu ─────────────────────────────────────────────────────────
 // When editMessageText fails (stale msg, rate limit), fallback to sendMessage.
@@ -61,6 +63,7 @@ bot.setMyCommands([
   { command: 'fj', description: 'FinancialJuice News' },
   { command: 'fs', description: 'BTC ETF Flow (Farside)' },
   { command: 'fw', description: 'CME FedWatch (Suku Bunga)' },
+  { command: 'm2', description: 'M2 & Reverse Repo (FRED)' },
 ]).catch(() => {});
 
 // ─── Notify user on restart ─────────────────────────────────────────────────
@@ -145,6 +148,14 @@ bot.onText(/\/fwclear/, (msg) => {
     console.error('CMD /fwclear error:', e.message);
     bot.sendMessage(msg.chat.id, `❌ Error: ${String(e.message).slice(0, 120)}`).catch(() => {});
   }
+});
+
+bot.onText(/\/m2/, (msg) => {
+  console.log('CMD /m2 from', msg.chat.id, msg.chat.type);
+  if (msg.chat.type === 'group' || msg.chat.type === 'supergroup') {
+    m2Mon.addM2GroupChat(msg.chat.id);
+  }
+  if (m2.showFeatureMenu) m2.showFeatureMenu(msg.chat.id);
 });
 
 // ─── Callback Query Dispatcher ───────────────────────────────────────────────
