@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="description" content="Trading Terminal — harga live, Fear &amp; Greed, market cap, dominasi BTC, altseason, level S1/R1, performa multi-timeframe, dan grafik candlestick." />
+  <title>Trading Terminal v1.6</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b14'/%3E%3Cpath d='M8 22V10h7a4 4 0 0 1 0 8h-3v4z' fill='%2339e6a5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/terminal/styles.css?v=18" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="terminal">
+    <div id="error-banner" class="error-banner" role="alert" hidden>
+      <span>Gagal memuat data. Mencoba lagi…</span>
+      <button id="retry-btn" class="retry-btn" type="button">Coba lagi</button>
+    </div>
+
+    <header class="terminal-head">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div class="brand-copy">
+          <div class="brand-line">
+            <h1>TRADING TERMINAL</h1>
+            <span class="version">v1.6</span>
+          </div>
+          <p class="subline"><span class="pulse-dot"></span> MARKET INTELLIGENCE <span class="sep">/</span> SPOT</p>
+        </div>
+      </div>
+      <div class="head-right">
+        <span class="live" id="live-badge" role="status" aria-live="polite"><span class="live-dot"></span><span id="live-text">LIVE</span></span>
+        <span class="head-time" id="updated-label">UPDATE —</span>
+      </div>
+    </header>
+
+    <main class="terminal-body">
+      <section class="kpi-grid" aria-label="Ringkasan pasar">
+        <article class="kpi kpi-event">
+          <div class="kpi-head">
+            <span class="micro">KALENDER EVENT</span>
+            <span class="event-zone">US · WIB</span>
+          </div>
+          <div class="tf-group event-tabs" id="event-tabs" role="group" aria-label="Filter kalender event">
+            <button id="event-tab-next" data-event-tab="next" class="tf is-active" aria-pressed="true" type="button">BERIKUTNYA</button>
+            <button id="event-tab-past" data-event-tab="past" class="tf" aria-pressed="false" type="button">SEBELUMNYA</button>
+          </div>
+          <div class="event-list" id="event-list" aria-live="polite"></div>
+          <div class="meter meter-event"><span id="event-progress"></span></div>
+        </article>
+
+        <article class="kpi kpi-fng">
+          <div class="kpi-head">
+            <span class="micro">FEAR &amp; GREED</span>
+            <span class="kpi-icon" aria-hidden="true">◉</span>
+          </div>
+          <div class="kpi-value"><span id="fg-value">—</span><span class="kpi-unit">/100</span></div>
+          <div class="kpi-meta">
+            <span id="fg-status" class="tone-warn">—</span>
+            <span class="kpi-dim">kmrn <b id="fg-yesterday">—</b></span>
+          </div>
+          <div class="meter meter-fng"><span id="fng-meter-fill"></span><i id="fng-meter-dot"></i></div>
+        </article>
+
+        <article class="kpi kpi-cap">
+          <div class="kpi-head">
+            <span class="micro">MARKET CAP</span>
+            <span class="kpi-icon" aria-hidden="true">◎</span>
+          </div>
+          <div class="kpi-value"><span id="cap-value">—</span><span class="kpi-unit">USD</span></div>
+          <div class="kpi-meta">
+            <span id="cap-change" class="chip flat">—</span>
+            <span class="kpi-dim">24J</span>
+          </div>
+          <div class="kpi-note">Total pasar global</div>
+        </article>
+
+        <article class="kpi kpi-dominance">
+          <div class="kpi-head">
+            <span class="micro">DOMINANSI BTC</span>
+            <span class="kpi-icon" aria-hidden="true">₿</span>
+          </div>
+          <div class="kpi-value"><span id="dominance-value">—</span><span class="kpi-unit">%</span></div>
+          <div class="kpi-meta">
+            <span id="dominance-meta" class="kpi-dim">dari total market cap</span>
+          </div>
+          <div class="meter meter-dominance"><span id="dominance-fill"></span></div>
+        </article>
+
+        <article class="kpi kpi-altseason">
+          <div class="kpi-head">
+            <span class="micro">ALTSEASON</span>
+            <span class="kpi-icon" aria-hidden="true">◇</span>
+          </div>
+          <div class="kpi-value"><span id="altseason-value">—</span><span class="kpi-unit">/100</span></div>
+          <div class="kpi-meta">
+            <span id="altseason-meta" class="kpi-dim">—</span>
+          </div>
+          <div class="meter meter-alt"><span id="altseason-fill"></span><i id="altseason-dot"></i></div>
+        </article>
+        <article class="kpi kpi-realized">
+          <div class="kpi-head">
+            <span class="micro">REALIZED</span>
+            <span class="kpi-icon" aria-hidden="true">※</span>
+          </div>
+          <div class="kpi-value"><span id="realized-value">—</span><span class="kpi-unit">USD</span></div>
+          <div class="kpi-meta">
+            <span id="realized-vs-spot" class="chip"></span>
+            <span id="realized-spot" class="kpi-dim">—</span>
+          </div>
+          <div class="kpi-meta">
+            <span id="realized-asof" class="kpi-dim"></span>
+          </div>
+          <div class="kpi-note" id="realized-source">Data belum tersedia</div>
+          <div class="kpi-note" id="realized-attribution">—</div>
+          <div class="kpi-note" id="realized-caption">Metrik on-chain berbasis biaya akuisisi, diperbarui per blok/harian — bukan&nbsp;harga&nbsp;real-time.</div>
+          <div class="kpi-note" id="realized-updated">Diperbarui —</div>
+        </article>
+      </section>
+
+      <section class="asset-section" aria-label="Pilih aset">
+        <div class="section-head">
+          <div>
+            <span class="micro">MARKET MAP</span>
+            <h2>5 Aset Utama</h2>
+          </div>
+          <span class="section-note">Pilih aset untuk detail</span>
+        </div>
+        <div id="coin-list" class="coin-grid" aria-busy="true"></div>
+      </section>
+
+      <section class="card detail" id="detail" aria-label="Detail aset">
+        <div class="detail-grid">
+          <div class="detail-main">
+            <div class="detail-head">
+              <div class="coin-id">
+                <span class="coin-icon" id="detail-icon" style="--brand:#F7931A">₿</span>
+                <div class="detail-identity">
+                  <div class="detail-title">
+                    <h2 id="detail-name">Bitcoin</h2>
+                    <span class="pill" id="detail-rank">Rank #1</span>
+                  </div>
+                  <p class="muted tiny"><span id="detail-symbol">BTC</span> · <span id="detail-update">update —</span></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="price-row">
+              <div class="detail-price" id="detail-price">—</div>
+              <span class="chip skeleton" id="detail-change">—</span>
+            </div>
+            <p class="detail-caption">Harga spot Binance · level pivot harian</p>
+          </div>
+
+          <div class="pivot" id="pivot">
+            <div class="pivot-head">
+              <span class="micro" id="pivot-headline">POSISI ANTARA S1 DAN R1</span>
+              <span class="status-pill" id="pivot-label">—</span>
+            </div>
+            <div class="range">
+              <div class="range-track" aria-hidden="true"></div>
+              <div class="range-dot" id="range-dot" aria-hidden="true"></div>
+            </div>
+            <div class="range-labels">
+              <span><em>S1</em> <b id="pivot-s1">—</b></span>
+              <span class="right"><em>R1</em> <b id="pivot-r1">—</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="perf" id="perf">
+          <div class="perf-item"><span class="micro">24J</span><b id="perf-24H">—</b></div>
+          <div class="perf-item"><span class="micro">7H</span><b id="perf-7D">—</b></div>
+          <div class="perf-item"><span class="micro">30H</span><b id="perf-30D">—</b></div>
+          <div class="perf-item"><span class="micro">90H</span><b id="perf-90D">—</b></div>
+          <div class="perf-item"><span class="micro">1T</span><b id="perf-1Y">—</b></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <span class="micro">MARKET CAP</span>
+            <b id="stat-mcap">—</b>
+          </div>
+          <div class="stat">
+            <span class="micro">VOLUME 24J</span>
+            <b id="stat-volume">—</b>
+            <small id="stat-volume-change" class="stat-note">—</small>
+          </div>
+          <div class="stat">
+            <span class="micro">VOL/MCAP</span>
+            <b id="stat-volmcap">—</b>
+          </div>
+          <div class="stat">
+            <span class="micro">SUPPLY</span>
+            <b id="stat-supply">—</b>
+          </div>
+        </div>
+
+        <div class="detail-foot">
+          <span>Sumber: <span id="source-label">Binance Spot · CoinGecko · Alternative.me · CoinPaprika</span></span>
+          <span>Diperbarui <b id="detail-updated">—</b></span>
+        </div>
+      </section>
+
+      <section class="card chart-card" aria-label="Grafik harga">
+        <header class="chart-head">
+          <div>
+            <span class="micro">PRICE ACTION</span>
+            <h2><span id="chart-symbol">BTC</span> / USDT</h2>
+          </div>
+          <div class="chart-actions">
+            <div class="tf-group" role="group" aria-label="Timeframe grafik">
+              <button class="tf is-active" id="chart-tf-15m" type="button" data-tf="15m">15m</button>
+              <button class="tf" id="chart-tf-4h" type="button" data-tf="4h">4J</button>
+            </div>
+            <button class="tf ema-toggle is-active" id="ema-toggle" type="button" aria-pressed="true">EMA</button>
+          </div>
+        </header>
+        <div class="chart-meta">
+          <span class="chip flat" id="chart-change">—</span>
+          <span class="chart-note"><i class="legend-line ema21"></i> EMA 21</span>
+          <span class="chart-note"><i class="legend-line ema50"></i> EMA 50</span>
+          <span class="chart-note"><i class="legend-line ema200"></i> EMA 200</span>
+          <span class="chart-note" id="chart-range">—</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="chart-svg" role="img" aria-label="Grafik candlestick harga"></svg>
+          <div id="chart-empty" class="chart-empty" hidden>Data grafik belum tersedia.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="terminal-foot">
+      <span>Data live · pembaruan otomatis setiap 30 detik</span>
+      <span class="mono" id="foot-time">—</span>
+    </footer>
+  </div>
+  <script src="/terminal/app.js?v=1" defer></script>
+</body>
+</html>

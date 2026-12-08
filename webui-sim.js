@@ -1,9 +1,29 @@
 const express = require('express');
+const path = require('path');
 const renderStSimulasi = require('./lib/webui-st-simulasi');
 const renderBacktestSt = require('./lib/webui-backtest-st');
+const { fetchDashboard } = require('./lib/terminal-market');
 
 const app = express();
-const PORT = 3030;
+const PORT = process.env.PORT || 3030;
+const TERMINAL_STARTED_AT = Date.now();
+
+app.disable('x-powered-by');
+app.use('/terminal', express.static(path.join(__dirname, 'public-terminal')));
+app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, uptime: Math.floor((Date.now() - TERMINAL_STARTED_AT) / 1000), now: new Date().toISOString() });
+});
+
+app.get('/api/dashboard', async (req, res) => {
+  try {
+    const data = await fetchDashboard(req.query.symbol);
+    res.json(data);
+  } catch (err) {
+    res.status(err.status || 500).json({ ok: false, error: err.message || 'Internal Server Error' });
+  }
+});
 
 app.get('/', async (req, res) => {
   const stHtml = await renderStSimulasi();
@@ -59,10 +79,14 @@ app.get('/', async (req, res) => {
 <div class="tab-container">
   <span class="tab active" data-tab="simulator">📈 Indikator Supertrend</span>
   <span class="tab" data-tab="backtest">📊 Backtest</span>
+  <span class="tab" data-tab="terminal">🖥️ Crypto Terminal</span>
 </div>
 
 <div class="panel active" id="panel-simulator">${stHtml}</div>
 <div class="panel" id="panel-backtest">${btHtml}</div>
+<div class="panel" id="panel-terminal" style="padding:0; margin:0 -16px -60px;">
+  <iframe id="terminal-frame" src="/terminal/" style="width:100%; min-height:calc(100vh - 120px); border:0; background:#070b14;" loading="lazy"></iframe>
+</div>
 
 </div>
 
@@ -72,6 +96,7 @@ app.get('/', async (req, res) => {
   const panels = {
     simulator: document.getElementById('panel-simulator'),
     backtest: document.getElementById('panel-backtest'),
+    terminal: document.getElementById('panel-terminal'),
   };
   const saved = localStorage.getItem('heimdall_tab');
   if (saved && panels[saved]) {
@@ -101,9 +126,18 @@ app.get('/', async (req, res) => {
   updateDateTime();
   setInterval(updateDateTime, 1000);
 
+  function resizeTerminalFrame() {
+    const frame = document.getElementById('terminal-frame');
+    if (!frame) return;
+    frame.style.height = Math.max(window.innerHeight - 120, 900) + 'px';
+  }
+  resizeTerminalFrame();
+  window.addEventListener('resize', resizeTerminalFrame);
+
   setInterval(() => {
     const active = document.querySelector('.tab.active');
     const name = active ? active.dataset.tab : 'simulator';
+    if (name === 'terminal') return;
     const panel = document.getElementById('panel-' + name);
     if (!panel) return;
     const scrolls = [];
