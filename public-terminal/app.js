@@ -82,6 +82,11 @@ function $(id) {
   return document.getElementById(id);
 }
 
+function isTerminalActive() {
+  const panel = document.getElementById('panel-terminal');
+  return !panel || panel.classList.contains('active');
+}
+
 function setText(id, text) {
   const el = $(id);
   if (!el) return;
@@ -1003,11 +1008,11 @@ $('retry-btn').addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) load(state.symbol);
+  if (!document.hidden && isTerminalActive()) load(state.symbol);
 });
 
 setInterval(() => {
-  if (!document.hidden) load(state.symbol);
+  if (!document.hidden && isTerminalActive()) load(state.symbol);
 }, POLL_MS);
 
 setInterval(() => {
@@ -1017,6 +1022,11 @@ setInterval(() => {
 window.addEventListener('resize', () => {
   drawChart();
 });
+
+window.__heimdallTerminalShow = () => {
+  load(state.symbol);
+  drawChart();
+};
 
 const initial = resolveSymbol(new URLSearchParams(location.search).get('symbol'));
 state.symbol = initial;
