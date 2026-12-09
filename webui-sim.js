@@ -104,6 +104,31 @@ function scopeTerminalCss(css) {
     }
     buf += ch;
   }
+  out = out
+    .replace(/var\(--mono\)/g, 'var(--font-mono)')
+    .replace(/var\(--sans\)/g, 'var(--font-sans)')
+    .replace(/--mono\s*:/g, '--font-mono:')
+    .replace(/--sans\s*:/g, '--font-sans:')
+    .replace(/font-size:\s*14px;/g, 'font-size: 13px;')
+    .replace(/font-size:\s*10\.5px;/g, 'font-size: 11px;')
+    .replace(/font-size:\s*9px;/g, 'font-size: 10px;')
+    .replace(/font-size:\s*8\.5px;/g, 'font-size: 9px;')
+    .replace(/font-size:\s*8px;/g, 'font-size: 9px;')
+    .replace(/font-size:\s*7\.5px;/g, 'font-size: 8px;')
+    .replace(/font-size:\s*7px;/g, 'font-size: 8px;')
+    .replace(/font-size:\s*6\.5px;/g, 'font-size: 7px;')
+    .replace(/font-size:\s*6px;/g, 'font-size: 7px;')
+    .replace(/font-size:\s*10px;/g, 'font-size: 11px;')
+    .replace(/font-size:\s*11px;/g, 'font-size: 12px;')
+    .replace(/font-size:\s*12px;/g, 'font-size: 12px;')
+    .replace(/font-size:\s*13px;/g, 'font-size: 13px;')
+    .replace(/font-size:\s*15px;/g, 'font-size: 14px;')
+    .replace(/font-size:\s*16px;/g, 'font-size: 14px;')
+    .replace(/font-size:\s*22px;/g, 'font-size: clamp(22px, 2.1vw, 28px);')
+    .replace(/font-size:\s*24px;/g, 'font-size: 22px;')
+    .replace(/font-size:\s*26px;/g, 'font-size: 22px;')
+    .replace(/font-size:\s*28px;/g, 'font-size: 24px;')
+    .replace(/font-size:\s*clamp\(22px, 2\.1vw, 28px\);/g, 'font-size: clamp(22px, 2.1vw, 28px);');
   return out + buf;
 }
 
