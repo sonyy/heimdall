@@ -187,13 +187,13 @@ app.get('/', async (req, res) => {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#070b14" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b14'/%3E%3Cpath d='M8 22V10h7a4 4 0 0 1 0 8h-3v4z' fill='%2339e6a5'/%3E%3C/svg%3E" />
+<meta name="theme-color" content="#05080f" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305080f'/%3E%3Cpath d='M8 22V10h7a4 4 0 0 1 0 8h-3v4z' fill='%2339e6a5'/%3E%3C/svg%3E" />
 <title>Heimdall — Terminal</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
-    --bg: #070b14;
+    --bg: #05080f;
     --bg-elevated: #0e141f;
     --bg-card: #0e141f;
     --border: #1a2330;
@@ -230,11 +230,30 @@ app.get('/', async (req, res) => {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  .ambient {
-    position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(57,230,165,0.06) 0%, transparent 60%),
-                radial-gradient(ellipse 60% 80% at 100% 100%, rgba(57,230,165,0.04) 0%, transparent 50%);
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(60% 45% at 16% 0%, rgba(57, 230, 165, 0.08), transparent 65%),
+      radial-gradient(52% 44% at 86% 6%, rgba(76, 201, 255, 0.08), transparent 68%),
+      radial-gradient(44% 40% at 50% 100%, rgba(155, 135, 255, 0.05), transparent 70%);
+    pointer-events: none;
   }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(42, 67, 101, 0.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(42, 67, 101, 0.13) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent 72%);
+    pointer-events: none;
+  }
+  .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   .terminal { position: relative; z-index: 1; max-width: 1600px; margin: 0 auto; }
   h1, h2, h3 { font-weight: 600; line-height: 1.3; margin: 0; }
   h1 { font-size: 15px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-dim); }
