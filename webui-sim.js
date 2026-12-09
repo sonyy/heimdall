@@ -194,8 +194,8 @@ app.get('/', async (req, res) => {
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
     --bg: #05080f;
-    --bg-elevated: #0e141f;
-    --bg-card: #0e141f;
+    --bg-elevated: #0a111d;
+    --bg-card: #0a111d;
     --border: #1a2330;
     --border-bright: #233045;
     --text: #e8edf5;
