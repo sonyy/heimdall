@@ -297,15 +297,15 @@ function formatRowCountdown(target) {
   const seconds = totalSeconds % 60;
 
   if (days > 0) {
-    return `${days}h ${hours}j ${minutes}m lagi`;
+    return `${days}d ${hours}h ${minutes}m`;
   }
   if (totalHours > 0) {
-    return `${totalHours}j ${minutes}m lagi`;
+    return `${totalHours}h ${minutes}m`;
   }
   if (minutes > 0) {
-    return `${minutes}m ${seconds}s lagi`;
+    return `${minutes}m ${seconds}s`;
   }
-  return `${seconds}s lagi`;
+  return `${seconds}s`;
 }
 
 function renderEventList(nextEvents, recentEvents) {
