@@ -192,13 +192,17 @@ function formatCountdown(target) {
   const totalHours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
   let text;
-  if (totalHours > 0) {
-    text = `${totalHours} jam ${minutes} mnt lagi`;
+  if (days > 0) {
+    text = `${days}d ${hours}h ${minutes}m`;
+  } else if (hours > 0) {
+    text = `${hours}h ${minutes}m`;
   } else if (minutes > 0) {
-    text = `${minutes} mnt ${seconds} dtk lagi`;
+    text = `${minutes}m ${seconds}s`;
   } else {
-    text = `${seconds} dtk lagi`;
+    text = `${seconds}s`;
   }
   return {
     text,
