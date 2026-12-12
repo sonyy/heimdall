@@ -8,3 +8,4 @@ heimdall.db-shm
 heimdall.db-wal
 logs/
 .env
+.tele-env.json
