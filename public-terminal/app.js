@@ -433,6 +433,20 @@ function createEventRow(event, isPastGroup, isFirstRow) {
     valuesLine.append(arrow);
   }
 
+  if (isPastGroup && (event.btcEffect === 'up' || event.btcEffect === 'down')) {
+    const btcMetric = document.createElement('span');
+    btcMetric.className = 'event-metric';
+    const btcKey = document.createElement('span');
+    btcKey.className = 'event-metric-key';
+    btcKey.textContent = 'BTC';
+    const btcArrow = document.createElement('span');
+    btcArrow.className = `event-arrow ${event.btcEffect}`;
+    btcArrow.textContent = event.btcEffect === 'up' ? '↑' : '↓';
+    btcArrow.setAttribute('aria-label', event.btcEffect === 'up' ? 'BTC Naik' : 'BTC Turun');
+    btcMetric.append(btcKey, document.createTextNode(' '), btcArrow);
+    valuesLine.append(btcMetric);
+  }
+
   const bottomLine = document.createElement('div');
   bottomLine.className = 'event-item-bottom';
 

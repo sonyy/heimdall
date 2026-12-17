@@ -1,0 +1,6 @@
+{
+  "lsp": {
+    "typescript": { "priority": 100 },
+    "biome": { "disabled": true }
+  }
+}
