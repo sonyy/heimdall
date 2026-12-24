@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const renderStSimulasi = require('./lib/webui-st-simulasi');
 const renderBacktestSt = require('./lib/webui-backtest-st');
-const { fetchDashboard } = require('./lib/terminal-market');
+const { fetchDashboard, computeOrbSnapshot, COINS } = require('./lib/terminal-market');
+const { paperSummary, runOrbBacktest } = require('./lib/orb-paper');
 
 const app = express();
 const PORT = process.env.PORT || 3030;
@@ -175,6 +176,45 @@ app.get('/api/dashboard', async (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(err.status || 500).json({ ok: false, error: err.message || 'Internal Server Error' });
+  }
+});
+
+app.get('/api/orb', async (req, res) => {
+  try {
+    const symbol = String(req.query.symbol || 'BTC').toUpperCase();
+    const coin = (COINS || []).find((c) => c.symbol === symbol) || (COINS || [])[0];
+    if (!coin) {
+      return res.json({ ok: true, indicator: 'ORB 30min', status: 'wired', data: null });
+    }
+    const orbData = await computeOrbSnapshot(coin, []);
+    res.json({ ok: true, indicator: 'ORB 30min', status: 'wired', data: orbData });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/orb/paper', async (req, res) => {
+  try {
+    const symbol = String(req.query.symbol || 'BTC').toUpperCase();
+    const coin = (COINS || []).find((c) => c.symbol === symbol) || (COINS || [])[0];
+    const pair = coin ? coin.pair : 'BTCUSDT';
+    const data = await paperSummary(pair);
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/orb/backtest', async (req, res) => {
+  try {
+    const symbol = String(req.query.symbol || 'BTC').toUpperCase();
+    const coin = (COINS || []).find((c) => c.symbol === symbol) || (COINS || [])[0];
+    const pair = coin ? coin.pair : 'BTCUSDT';
+    const days = Number(req.query.days) || 10;
+    const data = await runOrbBacktest(pair, days);
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
   }
 });
 

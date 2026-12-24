@@ -969,6 +969,8 @@ async function load(symbol, options = {}) {
     render(data);
     hideError();
     history.replaceState(null, '', `${location.pathname}?symbol=${state.symbol}`);
+    loadOrb();
+    loadOrbPaper();
   } catch (err) {
     if (err && err.name === 'AbortError') return;
     if (state.controller !== controller) return;
@@ -1037,12 +1039,277 @@ setInterval(() => {
   setText('foot-time', clockFmt.format(new Date()).replace(/:/g, '.'));
 }, 1000);
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fmtOrbTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }) + ' WIB';
+}
+
+function fmtOrbDate(ts) {
+  if (!ts) return '—';
+  const n = typeof ts === 'number' ? ts : (typeof ts === 'string' && /^\d+$/.test(ts) ? Number(ts) : ts);
+  const d = new Date(n);
+  if (Number.isNaN(d.getTime())) return '—';
+  const day = d.toLocaleDateString('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit' });
+  const time = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${day} ${time}`;
+}
+
+function renderOrbCard(payload) {
+  const card = document.getElementById('orb-card');
+  const container = document.getElementById('orb-sessions');
+  if (!card || !container) return;
+  card.style.display = 'block';
+
+  if (!payload || !payload.ok || !payload.data) {
+    setText('orb-sub', state.symbol || '—');
+    container.innerHTML = '<div class="orb-session-empty">Data ORB belum tersedia.</div>';
+    setText('orb-time', new Date().toLocaleTimeString());
+    return;
+  }
+
+  const data = payload.data;
+  const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+  setText('orb-sub', `${data.symbol || state.symbol} · UTC day ${data.date || '—'}`);
+
+  if (sessions.length === 0) {
+    container.innerHTML = '<div class="orb-session-empty">Belum ada sesi ORB hari ini.</div>';
+  } else {
+    container.innerHTML = sessions.map((s) => {
+      const hasRange = s.rangeHigh != null && s.rangeLow != null;
+      const status = s.status || 'no_range';
+      const rangeText = hasRange ? `${fmtPrice(s.rangeLow)} – ${fmtPrice(s.rangeHigh)}` : '—';
+      const signals = Array.isArray(s.signals) && s.signals.length
+        ? s.signals
+        : (status === 'breakout' && s.side ? [{
+            side: s.side,
+            entryPrice: s.entryPrice,
+            targetPrice: s.targetPrice,
+            stopPrice: s.stopPrice,
+            breakTime: s.breakTime,
+            volumeMsg: s.volumeMsg,
+            volumeConfirmed: s.volumeConfirmed,
+          }] : []);
+
+      if (signals.length === 0) {
+        const statusLabel = status === 'waiting' ? 'MENUNGGU BREAKOUT' : 'BELUM ADA RANGE';
+        const statusClass = status === 'waiting' ? 'is-wait' : 'is-idle';
+        return `
+          <div class="orb-session ${statusClass}">
+            <div class="orb-session-top">
+              <span class="orb-session-name">${escapeHtml(s.label || s.name || 'Session')}</span>
+              <span class="orb-session-status">${statusLabel}</span>
+            </div>
+            <div class="orb-session-grid">
+              <div class="orb-kv orb-kv-wide"><span class="k">Range</span><span class="v">${rangeText}</span></div>
+            </div>
+          </div>
+        `;
+      }
+
+      return signals.map((sig) => {
+        const statusLabel = `BREAKOUT ${sig.side}`;
+        const statusClass = sig.side === 'LONG' ? 'is-long' : 'is-short';
+        const entryText = sig.entryPrice != null ? fmtPrice(sig.entryPrice) : '—';
+        const targetText = sig.targetPrice != null ? fmtPrice(sig.targetPrice) : '—';
+        const stopText = sig.stopPrice != null ? fmtPrice(sig.stopPrice) : '—';
+        const volText = sig.volumeMsg ? escapeHtml(sig.volumeMsg) : '—';
+        const breakText = sig.breakTime ? fmtOrbTime(sig.breakTime) : '—';
+
+        return `
+          <div class="orb-session ${statusClass}">
+            <div class="orb-session-top">
+              <span class="orb-session-name">${escapeHtml(s.label || s.name || 'Session')}</span>
+              <span class="orb-session-status">${statusLabel}</span>
+            </div>
+            <div class="orb-session-grid">
+              <div class="orb-kv"><span class="k">Range</span><span class="v">${rangeText}</span></div>
+              <div class="orb-kv"><span class="k">Break</span><span class="v">${breakText}</span></div>
+              <div class="orb-kv"><span class="k">Entry</span><span class="v">${entryText}</span></div>
+              <div class="orb-kv"><span class="k">Target</span><span class="v">${targetText}</span></div>
+              <div class="orb-kv"><span class="k">Stop</span><span class="v">${stopText}</span></div>
+              <div class="orb-kv orb-kv-wide"><span class="k">Volume</span><span class="v">${volText}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }).join('');
+  }
+
+  const updated = data.updatedAt ? fmtOrbTime(data.updatedAt) : new Date().toLocaleTimeString();
+  setText('orb-time', `Update ${updated}`);
+}
+
+function loadOrb() {
+  if (!isTerminalActive()) return;
+  fetch(`/api/orb?symbol=${encodeURIComponent(state.symbol)}`)
+    .then((res) => res.json())
+    .then((data) => renderOrbCard(data))
+    .catch(() => renderOrbCard(null));
+}
+
+function fmtPnlPct(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  if (Math.abs(n) < 0.005) return '0.00%';
+  return `${n > 0 ? '+' : '-'}${Math.abs(n).toFixed(2)}%`;
+}
+
+function setPnlClass(id, value) {
+  const el = $(id);
+  if (!el) return;
+  const n = Number(value);
+  el.classList.remove('pos', 'neg');
+  if (!Number.isFinite(n) || Math.abs(n) < 0.005) return;
+  el.classList.add(n > 0 ? 'pos' : 'neg');
+}
+
+function tradeRows(list, mapper, emptyText, colspan) {
+  const rows = Array.isArray(list) ? list : [];
+  if (rows.length === 0) return `<tr><td colspan="${colspan}" class="paper-empty">${emptyText}</td></tr>`;
+  return rows.map(mapper).join('');
+}
+
+function renderOrbPaper(payload) {
+  const card = document.getElementById('orb-paper-backtest-card');
+  if (!card) return;
+  const totalEl = $('paper-total');
+  const winEl = $('paper-winrate');
+  const pnlEl = $('paper-totalpnl');
+  const openEl = $('paper-open');
+  const openBody = $('paper-trades-body');
+  const recentBody = $('paper-recent-body');
+
+  if (!payload || !payload.ok) {
+    setText('orb-paper-sub', state.symbol || '—');
+    if (totalEl) totalEl.textContent = '—';
+    if (winEl) winEl.textContent = '—';
+    if (pnlEl) pnlEl.textContent = '—';
+    if (openEl) openEl.textContent = '—';
+    if (openBody) openBody.innerHTML = '<tr><td colspan="4" class="paper-empty">Belum ada data</td></tr>';
+    if (recentBody) recentBody.innerHTML = '<tr><td colspan="4" class="paper-empty">Belum ada data</td></tr>';
+    setText('orb-paper-time', new Date().toLocaleTimeString());
+    return;
+  }
+
+  setText('orb-paper-sub', state.symbol || '—');
+  if (totalEl) totalEl.textContent = String(payload.totalTrades ?? '—');
+  if (winEl) winEl.textContent = payload.winRate != null ? `${Number(payload.winRate).toFixed(1)}%` : '—';
+  if (pnlEl) {
+    pnlEl.textContent = fmtPnlPct(payload.totalPnlPct);
+    setPnlClass('paper-totalpnl', payload.totalPnlPct);
+  }
+  if (openEl) openEl.textContent = String(payload.open ?? '—');
+
+  if (openBody) {
+    openBody.innerHTML = tradeRows(payload.openTrades, (t) => {
+      return `<tr><td>${escapeHtml(t.ticker || state.symbol || '—')}</td><td>${escapeHtml(fmtPrice(t.entry_price))}</td><td>${escapeHtml(fmtPrice(t.tp_price))}</td><td>—</td></tr>`;
+    }, 'Belum ada posisi terbuka', 4);
+  }
+
+  if (recentBody) {
+    recentBody.innerHTML = tradeRows(payload.recentTrades, (t) => {
+      const pnl = t.pnl_pct != null ? fmtPnlPct(t.pnl_pct) : '—';
+      const cls = Number(t.pnl_pct) > 0 ? 'pos' : Number(t.pnl_pct) < 0 ? 'neg' : '';
+      const when = fmtOrbDate(t.break_time);
+      const pair = (t.ticker || state.symbol || '—').replace(/USDT$/i, '');
+      const session = t.session ? String(t.session).charAt(0).toUpperCase() + String(t.session).slice(1) : '—';
+      const side = t.side ? ` ${escapeHtml(String(t.side))}` : '';
+      return `<tr><td>${escapeHtml(when)}</td><td>${escapeHtml(pair)}</td><td>${escapeHtml(session)}${side}</td><td class="${cls}">${pnl}</td><td>${escapeHtml(t.result || t.status || '—')}</td></tr>`;
+    }, 'Belum ada trade', 5);
+  }
+
+  setText('orb-paper-time', `Update ${new Date().toLocaleTimeString()}`);
+}
+
+function loadOrbPaper() {
+  if (!isTerminalActive()) return;
+  fetch(`/api/orb/paper?symbol=${encodeURIComponent(state.symbol)}`)
+    .then((res) => res.json())
+    .then((data) => renderOrbPaper(data))
+    .catch(() => renderOrbPaper(null));
+}
+
+function renderOrbBacktest(payload) {
+  const box = $('backtest-result');
+  if (!box) return;
+  box.style.display = 'block';
+  if (!payload || !payload.ok) {
+    box.innerHTML = '<div class="paper-empty">Backtest gagal dijalankan.</div>';
+    return;
+  }
+  const s = payload.summary || {};
+  const trades = Array.isArray(payload.trades) ? payload.trades.slice(-5) : [];
+  const stats = [
+    ['Trades', s.total ?? '—'],
+    ['Win %', s.winRate != null ? `${Number(s.winRate).toFixed(1)}%` : '—'],
+    ['Total PnL', fmtPnlPct(s.totalPnlPct)],
+    ['Avg PnL', fmtPnlPct(s.avgPnlPct)],
+  ];
+  const statHtml = `<div class="paper-summary paper-summary-full">${stats.map(([k, v]) => `<div class="stat"><span class="micro">${escapeHtml(k)}</span><b>${escapeHtml(String(v))}</b></div>`).join('')}</div>`;
+  const rows = trades.length
+    ? trades.map((t) => {
+        const pnl = t.pnl_pct != null ? fmtPnlPct(t.pnl_pct) : '—';
+        const cls = Number(t.pnl_pct) > 0 ? 'pos' : Number(t.pnl_pct) < 0 ? 'neg' : '';
+        return `<tr><td>${escapeHtml(t.session || '—')} ${escapeHtml(t.side || '')}</td><td class="${cls}">${pnl}</td><td>${escapeHtml(t.result || '—')}</td></tr>`;
+      }).join('')
+    : '<tr><td colspan="3" class="paper-empty">Tidak ada trade</td></tr>';
+  box.innerHTML = `${statHtml}<div class="paper-trades"><span class="micro">Trade Terakhir</span><table><thead><tr><th>Symbol</th><th>PnL %</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function runOrbBacktest() {
+  const btn = $('backtest-run');
+  const daysSel = $('backtest-days');
+  const loading = $('backtest-loading');
+  const box = $('backtest-result');
+  if (!btn || !daysSel) return;
+  const days = Number(daysSel.value) || 10;
+  if (loading) loading.style.display = 'block';
+  if (box) box.style.display = 'none';
+  btn.disabled = true;
+  setText('orb-backtest-sub', `${state.symbol} · ${days}d`);
+  fetch(`/api/orb/backtest?symbol=${encodeURIComponent(state.symbol)}&days=${days}`)
+    .then((res) => res.json())
+    .then((data) => renderOrbBacktest(data))
+    .catch(() => renderOrbBacktest(null))
+    .finally(() => {
+      if (loading) loading.style.display = 'none';
+      btn.disabled = false;
+    });
+}
+
+if ($('backtest-run')) {
+  $('backtest-run').addEventListener('click', runOrbBacktest);
+}
+
+setInterval(() => {
+  loadOrb();
+  loadOrbPaper();
+}, 60000);
+
 window.addEventListener('resize', () => {
   drawChart();
 });
 
 window.__heimdallTerminalShow = () => {
   load(state.symbol);
+  loadOrb();
+  loadOrbPaper();
   drawChart();
 };
 
@@ -1053,3 +1320,5 @@ setDetailLoading(true);
 setChartControls();
 setEventTabs();
 load(initial);
+loadOrb();
+loadOrbPaper();
