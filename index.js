@@ -9,6 +9,8 @@ const fwNotif = require('./lib/fedwatch');
 const rsiBot = require('./lib/rsi-bot');
 const m2Mon = require('./lib/m2-monitor');
 const terminalAlerts = require('./lib/terminal-alerts');
+const orbBot = require('./lib/orb-bot');
+const orbPaper = require('./lib/orb-paper');
 
 // ─── Process-level safety nets (prevent silent exits) ─────────────────────
 process.on('uncaughtException', (e) => {
@@ -27,8 +29,15 @@ const bot = new TelegramBot(BOT_TOKEN, {
 // Clear any stale webhook/polling state so fresh polling starts clean
 bot.deleteWebhook().catch(() => {});
 
-// ─── Register feature modules ────────────────────────────────────────────────
+orbBot.setChatId(CHAT_ID);
+orbBot.registerOrbCmd(bot);
+orbBot.startPollOrb();
+
+orbPaper.register(bot, CHAT_ID);
+orbPaper.startOrbPaper(bot, CHAT_ID);
+
 const st = stSim.register(bot, CHAT_ID);
+const orb = orbBot;  // Wire ORB module
 const bt = btSt.register(bot, CHAT_ID);
 const fj = fjNews.register(bot, CHAT_ID);
 const fsd = fsFlows.register(bot, CHAT_ID);
@@ -36,7 +45,7 @@ const fw = fwNotif.register(bot, CHAT_ID);
 const rsi = rsiBot.register(bot, CHAT_ID);
 const m2 = m2Mon.register(bot, CHAT_ID);
 const ta = terminalAlerts(bot, CHAT_ID);
-const features = [st, bt, fj, fsd, fw, rsi, m2, ta];
+const features = [st, bt, fj, fsd, fw, rsi, m2, ta, orb];
 
 // ─── Shared sendMenu ─────────────────────────────────────────────────────────
 // When editMessageText fails (stale msg, rate limit), fallback to sendMessage.
@@ -67,6 +76,9 @@ bot.setMyCommands([
   { command: 'fw', description: 'CME FedWatch (Suku Bunga)' },
   { command: 'm2', description: 'M2 & Reverse Repo (FRED)' },
   { command: 'terminal', description: 'Crypto Terminal market alerts' },
+  { command: 'orb', description: 'ORB 30min Indicator' },
+  { command: 'orbpaper', description: 'ORB Paper Trading' },
+  { command: 'orbbt', description: 'ORB Backtest' },
 ]).catch(() => {});
 
 // ─── Notify user on restart ─────────────────────────────────────────────────
