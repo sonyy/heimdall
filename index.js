@@ -30,14 +30,12 @@ const bot = new TelegramBot(BOT_TOKEN, {
 bot.deleteWebhook().catch(() => {});
 
 orbBot.setChatId(CHAT_ID);
-orbBot.registerOrbCmd(bot);
+const orb = orbBot.registerOrbCmd(bot);
 orbBot.startPollOrb();
 
-orbPaper.register(bot, CHAT_ID);
 orbPaper.startOrbPaper(bot, CHAT_ID);
 
 const st = stSim.register(bot, CHAT_ID);
-const orb = orbBot;  // Wire ORB module
 const bt = btSt.register(bot, CHAT_ID);
 const fj = fjNews.register(bot, CHAT_ID);
 const fsd = fsFlows.register(bot, CHAT_ID);
@@ -76,9 +74,7 @@ bot.setMyCommands([
   { command: 'fw', description: 'CME FedWatch (Suku Bunga)' },
   { command: 'm2', description: 'M2 & Reverse Repo (FRED)' },
   { command: 'terminal', description: 'Crypto Terminal market alerts' },
-  { command: 'orb', description: 'ORB 30min Indicator' },
-  { command: 'orbpaper', description: 'ORB Paper Trading' },
-  { command: 'orbbt', description: 'ORB Backtest' },
+  { command: 'orb', description: 'ORB 30min Indicator & Menu' },
 ]).catch(() => {});
 
 // ─── Notify user on restart ─────────────────────────────────────────────────
