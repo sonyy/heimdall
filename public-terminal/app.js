@@ -971,6 +971,7 @@ async function load(symbol, options = {}) {
     history.replaceState(null, '', `${location.pathname}?symbol=${state.symbol}`);
     loadOrb();
     loadOrbPaper();
+    restoreOrbBacktest();
   } catch (err) {
     if (err && err.name === 'AbortError') return;
     if (state.controller !== controller) return;
@@ -1122,6 +1123,8 @@ function renderOrbCard(payload) {
         `;
       }
 
+      const sides = new Set(signals.map(x => x.side));
+      const whipsaw = sides.has('LONG') && sides.has('SHORT');
       return signals.map((sig) => {
         const statusLabel = `BREAKOUT ${sig.side}`;
         const statusClass = sig.side === 'LONG' ? 'is-long' : 'is-short';
@@ -1130,6 +1133,7 @@ function renderOrbCard(payload) {
         const stopText = sig.stopPrice != null ? fmtPrice(sig.stopPrice) : '—';
         const volText = sig.volumeMsg ? escapeHtml(sig.volumeMsg) : '—';
         const breakText = sig.breakTime ? fmtOrbTime(sig.breakTime) : '—';
+        const warn = whipsaw ? '<div class="orb-kv orb-kv-wide"><span class="k">Catatan</span><span class="v">⚠️ Whipsaw: LONG & SHORT sama-sama muncul (kualitas sinyal turun)</span></div>' : '';
 
         return `
           <div class="orb-session ${statusClass}">
@@ -1144,6 +1148,7 @@ function renderOrbCard(payload) {
               <div class="orb-kv"><span class="k">Target</span><span class="v">${targetText}</span></div>
               <div class="orb-kv"><span class="k">Stop</span><span class="v">${stopText}</span></div>
               <div class="orb-kv orb-kv-wide"><span class="k">Volume</span><span class="v">${volText}</span></div>
+              ${warn}
             </div>
           </div>
         `;
@@ -1185,36 +1190,68 @@ function tradeRows(list, mapper, emptyText, colspan) {
   return rows.map(mapper).join('');
 }
 
+function setOrbTab(tab) {
+  const buttons = document.querySelectorAll('[data-orb-tab]');
+  const panels = document.querySelectorAll('[data-orb-panel]');
+  if (!buttons.length || !panels.length) return;
+  const allowed = new Set(['signal', 'paper', 'backtest']);
+  const active = allowed.has(tab) ? tab : 'signal';
+  buttons.forEach((btn) => {
+    const on = btn.getAttribute('data-orb-tab') === active;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    btn.tabIndex = on ? 0 : -1;
+  });
+  panels.forEach((panel) => {
+    const on = panel.getAttribute('data-orb-panel') === active;
+    panel.classList.toggle('is-active', on);
+    panel.hidden = !on;
+  });
+}
+
+function initOrbTabs() {
+  const buttons = Array.from(document.querySelectorAll('[data-orb-tab]'));
+  if (!buttons.length) return;
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => setOrbTab(btn.getAttribute('data-orb-tab') || 'signal'));
+  });
+  setOrbTab('signal');
+}
+
 function renderOrbPaper(payload) {
-  const card = document.getElementById('orb-paper-backtest-card');
+  const card = document.getElementById('orb-card');
   if (!card) return;
-  const totalEl = $('paper-total');
-  const winEl = $('paper-winrate');
-  const pnlEl = $('paper-totalpnl');
-  const openEl = $('paper-open');
+  const pairs = [
+    ['paper-total', 'paper-total-detail'],
+    ['paper-winrate', 'paper-winrate-detail'],
+    ['paper-totalpnl', 'paper-totalpnl-detail'],
+    ['paper-open', 'paper-open-detail'],
+  ];
   const openBody = $('paper-trades-body');
   const recentBody = $('paper-recent-body');
 
   if (!payload || !payload.ok) {
     setText('orb-paper-sub', state.symbol || '—');
-    if (totalEl) totalEl.textContent = '—';
-    if (winEl) winEl.textContent = '—';
-    if (pnlEl) pnlEl.textContent = '—';
-    if (openEl) openEl.textContent = '—';
+    pairs.forEach(([a,b]) => { if ($(a)) $(a).textContent = '—'; if ($(b)) $(b).textContent = '—'; });
+    const pnlA = $('paper-totalpnl'); const pnlB = $('paper-totalpnl-detail');
+    if (pnlA) { pnlA.textContent = '—'; setPnlClass('paper-totalpnl', NaN); }
+    if (pnlB) { pnlB.textContent = '—'; setPnlClass('paper-totalpnl-detail', NaN); }
     if (openBody) openBody.innerHTML = '<tr><td colspan="4" class="paper-empty">Belum ada data</td></tr>';
-    if (recentBody) recentBody.innerHTML = '<tr><td colspan="4" class="paper-empty">Belum ada data</td></tr>';
+    if (recentBody) recentBody.innerHTML = '<tr><td colspan="5" class="paper-empty">Belum ada data</td></tr>';
     setText('orb-paper-time', new Date().toLocaleTimeString());
     return;
   }
 
-  setText('orb-paper-sub', state.symbol || '—');
-  if (totalEl) totalEl.textContent = String(payload.totalTrades ?? '—');
-  if (winEl) winEl.textContent = payload.winRate != null ? `${Number(payload.winRate).toFixed(1)}%` : '—';
-  if (pnlEl) {
-    pnlEl.textContent = fmtPnlPct(payload.totalPnlPct);
-    setPnlClass('paper-totalpnl', payload.totalPnlPct);
-  }
-  if (openEl) openEl.textContent = String(payload.open ?? '—');
+  setText('orb-paper-sub', `${state.symbol || '—'} · paper`);
+  const total = String(payload.totalTrades ?? '—');
+  const winRate = payload.winRate != null ? `${Number(payload.winRate).toFixed(1)}%` : '—';
+  const pnlText = fmtPnlPct(payload.totalPnlPct);
+  const open = String(payload.open ?? '—');
+  setText('paper-total', total); setText('paper-total-detail', total);
+  setText('paper-winrate', winRate); setText('paper-winrate-detail', winRate);
+  setText('paper-open', open); setText('paper-open-detail', open);
+  if ($('paper-totalpnl')) { $('paper-totalpnl').textContent = pnlText; setPnlClass('paper-totalpnl', payload.totalPnlPct); }
+  if ($('paper-totalpnl-detail')) { $('paper-totalpnl-detail').textContent = pnlText; setPnlClass('paper-totalpnl-detail', payload.totalPnlPct); }
 
   if (openBody) {
     openBody.innerHTML = tradeRows(payload.openTrades, (t) => {
@@ -1245,31 +1282,86 @@ function loadOrbPaper() {
     .catch(() => renderOrbPaper(null));
 }
 
-function renderOrbBacktest(payload) {
+function orbBacktestStorageKey(symbol) {
+  return `orb_backtest_${String(symbol || 'BTC').toUpperCase()}`;
+}
+
+function saveOrbBacktest(payload) {
+  try {
+    if (!payload || !payload.ok) return;
+    const sym = String(payload.symbol || state.symbol || 'BTC').toUpperCase();
+    localStorage.setItem(orbBacktestStorageKey(sym), JSON.stringify({ savedAt: Date.now(), payload }));
+  } catch (_) {}
+}
+
+function loadSavedOrbBacktest(symbol) {
+  try {
+    const raw = localStorage.getItem(orbBacktestStorageKey(symbol));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.payload ? parsed.payload : null;
+  } catch (_) { return null; }
+}
+
+function renderOrbBacktest(payload, opts) {
   const box = $('backtest-result');
   if (!box) return;
+  const options = opts || {};
   box.style.display = 'block';
   if (!payload || !payload.ok) {
     box.innerHTML = '<div class="paper-empty">Backtest gagal dijalankan.</div>';
+    setText('orb-backtest-summary-sub', 'Gagal memuat');
+    ['bt-sum-total','bt-sum-winrate','bt-sum-totalpnl','bt-sum-avgpnl'].forEach((id)=>setText(id,'—'));
     return;
   }
   const s = payload.summary || {};
-  const trades = Array.isArray(payload.trades) ? payload.trades.slice(-5) : [];
+  const trades = Array.isArray(payload.trades) ? payload.trades : [];
   const stats = [
     ['Trades', s.total ?? '—'],
     ['Win %', s.winRate != null ? `${Number(s.winRate).toFixed(1)}%` : '—'],
     ['Total PnL', fmtPnlPct(s.totalPnlPct)],
     ['Avg PnL', fmtPnlPct(s.avgPnlPct)],
   ];
+  // summary tab
+  setText('bt-sum-total', String(s.total ?? '—'));
+  setText('bt-sum-winrate', s.winRate != null ? `${Number(s.winRate).toFixed(1)}%` : '—');
+  setText('bt-sum-totalpnl', fmtPnlPct(s.totalPnlPct));
+  setPnlClass('bt-sum-totalpnl', s.totalPnlPct);
+  setText('bt-sum-avgpnl', fmtPnlPct(s.avgPnlPct));
+  setPnlClass('bt-sum-avgpnl', s.avgPnlPct);
+  const sym = String(payload.symbol || state.symbol || '—').replace(/USDT$/i,'').toUpperCase();
+  setText('orb-backtest-summary-sub', `${sym} · ${payload.days ?? '?'}d${options.fromCache ? ' · tersimpan' : ''}`);
+  setText('orb-backtest-sub', `${state.symbol || '—'} · ${payload.days ?? '?'}d`);
+
   const statHtml = `<div class="paper-summary paper-summary-full">${stats.map(([k, v]) => `<div class="stat"><span class="micro">${escapeHtml(k)}</span><b>${escapeHtml(String(v))}</b></div>`).join('')}</div>`;
   const rows = trades.length
-    ? trades.map((t) => {
+    ? trades.slice().reverse().map((t) => {
         const pnl = t.pnl_pct != null ? fmtPnlPct(t.pnl_pct) : '—';
         const cls = Number(t.pnl_pct) > 0 ? 'pos' : Number(t.pnl_pct) < 0 ? 'neg' : '';
-        return `<tr><td>${escapeHtml(t.session || '—')} ${escapeHtml(t.side || '')}</td><td class="${cls}">${pnl}</td><td>${escapeHtml(t.result || '—')}</td></tr>`;
+        const when = t.entry_time ? fmtOrbDate(t.entry_time) : '—';
+        const session = t.session ? String(t.session).charAt(0).toUpperCase() + String(t.session).slice(1) : '—';
+        const side = t.side ? ` ${escapeHtml(String(t.side))}` : '';
+        return `<tr><td>${escapeHtml(when)}</td><td>${escapeHtml(session)}${side}</td><td>${escapeHtml(fmtPrice(t.entry_price))}</td><td>${escapeHtml(fmtPrice(t.exit_price))}</td><td class="${cls}">${pnl}</td><td>${escapeHtml(t.result || '—')}</td></tr>`;
       }).join('')
-    : '<tr><td colspan="3" class="paper-empty">Tidak ada trade</td></tr>';
-  box.innerHTML = `${statHtml}<div class="paper-trades"><span class="micro">Trade Terakhir</span><table><thead><tr><th>Symbol</th><th>PnL %</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    : '<tr><td colspan="6" class="paper-empty">Tidak ada trade</td></tr>';
+  box.innerHTML = `${statHtml}<div class="paper-trades"><span class="micro">Detail Trade Backtest (${trades.length})</span><table><thead><tr><th>Tgl (WIB)</th><th>Sesi</th><th>Entry</th><th>Exit</th><th>PnL %</th><th>Hasil</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+
+  if (!options.fromCache) saveOrbBacktest(payload);
+}
+
+function restoreOrbBacktest() {
+  const daysSel = $('backtest-days');
+  const saved = loadSavedOrbBacktest(state.symbol);
+  if (saved) {
+    if (daysSel && saved.days) daysSel.value = String(saved.days);
+    renderOrbBacktest(saved, { fromCache: true });
+    return;
+  }
+  const box = $('backtest-result');
+  if (box) { box.style.display = 'block'; box.innerHTML = '<div class="paper-empty">Belum ada hasil backtest. Jalankan backtest.</div>'; }
+  ['bt-sum-total','bt-sum-winrate','bt-sum-totalpnl','bt-sum-avgpnl'].forEach((id)=>setText(id,'—'));
+  setText('orb-backtest-summary-sub', 'Belum dijalankan');
+  setText('orb-backtest-sub', `${state.symbol || '—'}`);
 }
 
 function runOrbBacktest() {
@@ -1285,7 +1377,7 @@ function runOrbBacktest() {
   setText('orb-backtest-sub', `${state.symbol} · ${days}d`);
   fetch(`/api/orb/backtest?symbol=${encodeURIComponent(state.symbol)}&days=${days}`)
     .then((res) => res.json())
-    .then((data) => renderOrbBacktest(data))
+    .then((data) => { renderOrbBacktest({ ...data, symbol: state.symbol, days }); })
     .catch(() => renderOrbBacktest(null))
     .finally(() => {
       if (loading) loading.style.display = 'none';
@@ -1306,10 +1398,13 @@ window.addEventListener('resize', () => {
   drawChart();
 });
 
+initOrbTabs();
+
 window.__heimdallTerminalShow = () => {
   load(state.symbol);
   loadOrb();
   loadOrbPaper();
+  restoreOrbBacktest();
   drawChart();
 };
 
@@ -1319,6 +1414,7 @@ renderCoinSkeletons();
 setDetailLoading(true);
 setChartControls();
 setEventTabs();
+restoreOrbBacktest();
 load(initial);
 loadOrb();
 loadOrbPaper();

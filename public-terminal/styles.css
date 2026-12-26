@@ -1164,6 +1164,8 @@ button {
   gap: 8px;
   margin-bottom: 10px;
 }
+.orb-head-main { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.orb-title-wrap { display:flex; align-items:center; gap:8px; min-width:0; }
 
 .orb-icon {
   font-size: 12px;
@@ -1184,6 +1186,17 @@ button {
   font-size: 9px;
   white-space: nowrap;
 }
+.orb-title-wrap .orb-sub { margin-left: 4px; }
+.orb-tabs { margin-left:auto; display:flex !important; flex-wrap: wrap; gap:0; }
+.orb-tab-panel { display:none; }
+.orb-tab-panel.is-active { display:block; }
+.orb-panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding: 2px 0 8px 0; }
+.orb-summary-block { border-top:1px solid var(--line-soft); margin-top:10px; padding-top:10px; }
+.orb-summary-compact .orb-panel-head { padding-bottom: 4px; }
+.orb-note { margin: 0 0 8px 0; padding: 6px 8px; font-size: 10px; line-height: 1.35; color: var(--dim); border: 1px dashed var(--line-soft); border-radius: 4px; background: rgba(255,255,255,0.015); }
+.orb-compact-line { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11px; color:var(--dim); align-items:center; }
+.orb-compact-line span { white-space:nowrap; }
+.orb-compact-line b { color:var(--text); font-family:var(--mono); font-size:11px; margin-left:4px; }
 
 .orb-sessions {
   display: grid;

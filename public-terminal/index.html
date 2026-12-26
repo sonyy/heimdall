@@ -169,95 +169,116 @@
         </div>
 
         <div class="orb-card" id="orb-card">
-          <div class="orb-head">
-            <span class="orb-icon">🟦</span>
-            <span class="orb-name">ORB 30min</span>
-            <span class="orb-sub" id="orb-sub">—</span>
+          <div class="orb-head orb-head-main">
+            <div class="orb-title-wrap">
+              <span class="orb-icon">🟦</span>
+              <span class="orb-name">ORB 30min</span>
+              <span class="orb-sub" id="orb-sub">—</span>
+            </div>
+            <div class="event-tabs orb-tabs" role="tablist" aria-label="ORB tabs">
+              <button type="button" class="tf is-active" data-orb-tab="signal" role="tab" aria-selected="true">ORB</button>
+              <button type="button" class="tf" data-orb-tab="paper" role="tab" aria-selected="false">ORB Paper</button>
+              <button type="button" class="tf" data-orb-tab="backtest" role="tab" aria-selected="false">ORB Backtest</button>
+            </div>
           </div>
-          <div class="orb-sessions" id="orb-sessions">
-            <div class="orb-session-empty">Memuat ORB…</div>
-          </div>
-        <div class="orb-foot">
-          <span class="orb-time" id="orb-time">—</span>
-        </div>
-      </div>
-    </section>
 
-    <section class="card orb-card" id="orb-paper-backtest-card">
-      <div class="orb-head">
-        <span class="orb-icon">🟢</span>
-        <span class="orb-name">ORB Paper</span>
-        <span class="orb-sub" id="orb-paper-sub">—</span>
-      </div>
-      <div class="orb-sessions" id="orb-paper-sessions">
-        <div class="paper-summary paper-summary-full">
-          <div class="stat">
-            <span class="micro">TOTAL</span>
-            <b id="paper-total">—</b>
-          </div>
-          <div class="stat">
-            <span class="micro">WIN RATE</span>
-            <b id="paper-winrate">—</b>
-          </div>
-          <div class="stat">
-            <span class="micro">TOTAL PnL</span>
-            <b id="paper-totalpnl">—</b>
-          </div>
-          <div class="stat">
-            <span class="micro">OPEN</span>
-            <b id="paper-open">—</b>
-          </div>
-        </div>
-        <div class="paper-trades">
-          <span class="micro">Open Trades</span>
-          <table>
-            <thead>
-              <tr><th>Symbol</th><th>Entry</th><th>Target</th><th>PnL %</th></tr>
-            </thead>
-            <tbody id="paper-trades-body">
-              <tr><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="paper-recent">
-          <span class="micro">Recent Trades</span>
-          <table>
-            <thead>
-              <tr><th>Tgl (WIB)</th><th>Pair</th><th>Sesi</th><th>PnL %</th><th>Hasil</th></tr>
-            </thead>
-            <tbody id="paper-recent-body">
-              <tr><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="orb-foot">
-        <span class="orb-time" id="orb-paper-time">—</span>
-      </div>
-    </section>
+          <div class="orb-tab-panel is-active" data-orb-panel="signal">
+            <div class="orb-panel-head">
+              <span class="micro">SIGNAL ORB</span>
+              <span class="orb-time" id="orb-time">—</span>
+            </div>
+            <div class="orb-note">Rule: breakout close-based (30m OR). 1 sinyal/arah/sesi/hari; volume lemah = risiko tinggi. LONG+SHORT = whipsaw.</div>
+            <div class="orb-sessions" id="orb-sessions">
+              <div class="orb-session-empty">Memuat ORB…</div>
+            </div>
 
-    <section class="card orb-card" id="orb-backtest-card">
-      <div class="orb-head">
-        <span class="orb-icon">🟠</span>
-        <span class="orb-name">ORB Backtest</span>
-        <span class="orb-sub" id="orb-backtest-sub">—</span>
-      </div>
-      <div class="orb-sessions" id="orb-backtest-sessions">
-        <div class="backtest-controls">
-          <label for="backtest-days" class="micro">Hari</label>
-          <select id="backtest-days">
-            <option value="7">7</option>
-            <option value="14">14</option>
-            <option value="30">30</option>
-            <option value="60">60</option>
-            <option value="90" selected>90</option>
-          </select>
-          <button id="backtest-run" class="button small">Jalankan Backtest</button>
+            <div class="orb-summary-block orb-summary-compact">
+              <div class="orb-panel-head">
+                <span class="micro">SUMMARY PAPER</span>
+                <span class="orb-time" id="orb-paper-time">—</span>
+              </div>
+              <div class="orb-compact-line">
+                <span>Total <b id="paper-total">—</b></span>
+                <span>WR <b id="paper-winrate">—</b></span>
+                <span>PnL <b id="paper-totalpnl">—</b></span>
+                <span>Open <b id="paper-open">—</b></span>
+              </div>
+            </div>
+
+            <div class="orb-summary-block orb-summary-compact">
+              <div class="orb-panel-head">
+                <span class="micro">SUMMARY BACKTEST</span>
+                <span class="orb-time" id="orb-backtest-summary-sub">Belum dijalankan</span>
+              </div>
+              <div class="orb-compact-line" id="orb-backtest-summary">
+                <span>Trades <b id="bt-sum-total">—</b></span>
+                <span>Win <b id="bt-sum-winrate">—</b></span>
+                <span>PnL <b id="bt-sum-totalpnl">—</b></span>
+                <span>Avg <b id="bt-sum-avgpnl">—</b></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="orb-tab-panel" data-orb-panel="paper" hidden>
+            <div class="orb-panel-head">
+              <span class="micro">DETAIL PAPER TRADE</span>
+              <span class="orb-time" id="orb-paper-sub">—</span>
+            </div>
+            <div class="orb-sessions" id="orb-paper-sessions">
+              <div class="paper-summary paper-summary-full">
+                <div class="stat"><span class="micro">TOTAL</span><b id="paper-total-detail">—</b></div>
+                <div class="stat"><span class="micro">WIN RATE</span><b id="paper-winrate-detail">—</b></div>
+                <div class="stat"><span class="micro">TOTAL PnL</span><b id="paper-totalpnl-detail">—</b></div>
+                <div class="stat"><span class="micro">OPEN</span><b id="paper-open-detail">—</b></div>
+              </div>
+              <div class="paper-trades">
+                <span class="micro">Open Trades</span>
+                <table>
+                  <thead>
+                    <tr><th>Symbol</th><th>Entry</th><th>Target</th><th>PnL %</th></tr>
+                  </thead>
+                  <tbody id="paper-trades-body">
+                    <tr><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="paper-recent">
+                <span class="micro">Recent Trades</span>
+                <table>
+                  <thead>
+                    <tr><th>Tgl (WIB)</th><th>Pair</th><th>Sesi</th><th>PnL %</th><th>Hasil</th></tr>
+                  </thead>
+                  <tbody id="paper-recent-body">
+                    <tr><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="orb-tab-panel" data-orb-panel="backtest" hidden>
+            <div class="orb-panel-head">
+              <span class="micro">DETAIL TRADE BACKTEST</span>
+              <span class="orb-time" id="orb-backtest-sub">—</span>
+            </div>
+            <div class="orb-sessions" id="orb-backtest-sessions">
+              <div class="backtest-controls">
+                <label for="backtest-days" class="micro">Hari</label>
+                <select id="backtest-days">
+                  <option value="7">7</option>
+                  <option value="14">14</option>
+                  <option value="30">30</option>
+                  <option value="60">60</option>
+                  <option value="90" selected>90</option>
+                </select>
+                <button id="backtest-run" class="button small">Jalankan Backtest</button>
+              </div>
+              <div id="backtest-loading" style="display:none;color:var(--dim);padding:6px 10px;">Memuat...</div>
+              <div id="backtest-result" style="display:none;padding:6px 10px;"></div>
+            </div>
+          </div>
         </div>
-        <div id="backtest-loading" style="display:none;color:var(--dim);padding:6px 10px;">Memuat...</div>
-        <div id="backtest-result" style="display:none;padding:6px 10px;"></div>
-      </div>
-    </section>
+      </section>
 </div>
 
         <div class="perf" id="perf">
