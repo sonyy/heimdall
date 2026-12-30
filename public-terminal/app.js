@@ -1242,9 +1242,9 @@ function renderOrbPaper(payload) {
     return;
   }
 
-  setText('orb-paper-sub', `${state.symbol || '—'} · paper`);
+  setText('orb-paper-sub', `${state.symbol || '—'} · paper (net fee+slippage; info saja, bukan sinyal entry)`);
   const total = String(payload.totalTrades ?? '—');
-  const winRate = payload.winRate != null ? `${Number(payload.winRate).toFixed(1)}%` : '—';
+  const winRate = payload.winRateNet != null ? `${Number(payload.winRateNet).toFixed(1)}%` : (payload.winRate != null ? `${Number(payload.winRate).toFixed(1)}%` : '—');
   const pnlText = fmtPnlPct(payload.totalPnlPct);
   const open = String(payload.open ?? '—');
   setText('paper-total', total); setText('paper-total-detail', total);

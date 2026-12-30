@@ -1,0 +1,48 @@
+ORB Strategy Improvement Prompt
+Context
+I have a JavaScript bot that sends notifications based on an Opening Range Breakout (ORB) strategy for crypto. Price data is pulled from a Python script. I am currently testing in paper mode on Bitcoin.
+Current setup:
+• Three sessions, each with its own opening time: Asia (Hong Kong), Europe (London), and US.
+• The opening range is the first 30 minutes of each session.
+• Entry: when price breaks above the range high (long) or below the range low (short), and the breakout candle volume is high enough compared with recent average volume.
+Current backtest result (BTC, 100 trades, fees already included):
+• Win rate: 71.3%
+• Total PnL: about +2.5%
+• Average PnL per trade: about +0.01%
+Problem: The win rate is high but profit per trade is almost zero. This usually means the average win is much smaller than the average loss. The edge is too thin to survive slippage in real trading.
+Goal
+Improve the average profit per trade (expectancy), not the win rate. A lower win rate is acceptable if the average profit per trade gets clearly higher.
+Changes to implement
+1. Stop loss
+• Place the stop on the opposite side of the 30-minute range.
+• For a long, the stop goes just below the range low.
+• For a short, the stop goes just above the range high.
+2. Profit target
+• Make the target a multiple of the range size.
+• Start with 1.5 times the range, and make the multiplier a configurable parameter so I can also test 2 times.
+• Remove any early exit that takes small profits too soon.
+3. Trend filter
+• Add a higher timeframe trend check, for example a moving average on the 1-hour or 4-hour chart. Make the timeframe and period configurable.
+• Only take long breakouts when price is above that moving average.
+• Only take short breakouts when price is below it.
+4. Volatility filter
+• Calculate ATR (Average True Range) on a sensible timeframe.
+• Skip the signal when the opening range is too small compared with ATR, because tiny ranges create many false breakouts.
+• Make the minimum range size, as a ratio of ATR, a configurable parameter.
+5. Keep the existing volume confirmation
+• Keep the current rule that the breakout candle needs above-average volume.
+• Make the volume multiplier configurable.
+6. One trade per session
+• Allow at most one signal per session per day, so a choppy session does not trigger repeated alerts.
+Backtesting requirements
+• Run the same 100-trade (or larger) dataset again with the new rules and compare against the current result.
+• Report these numbers for each version: number of trades, win rate, average win, average loss, average PnL per trade after fees, total PnL, and maximum drawdown.
+• Use realistic fees and add a small slippage assumption.
+• Report results separately for each session (Asia, Europe, US), so I can see which one actually has an edge.
+• Avoid overfitting: test a small number of parameter combinations only, and split the data into an earlier part for tuning and a later part for checking.
+• Aim for at least 100 trades before drawing conclusions. A result from fewer than 30 trades should be treated as noise.
+Output I want
+1.  The updated code with all new settings in one config object at the top.
+2.  A short explanation of what changed and why.
+3.  A comparison table of old versus new backtest results.
+4.  A note on any assumptions you made, such as session times in UTC.

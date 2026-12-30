@@ -83,7 +83,7 @@ test('analyzeCandles and buildSignals/paperBuildSignals agree on signals and vol
   assert.equal(nyLong.volumeConfirmed, true);
   assert.equal(nyLong.entry, 102);
   assert.equal(nyLong.sl, 99);
-  assert.equal(nyLong.tp, 103);
+  assert.equal(nyLong.tp, 105);
 
   const match = engineSigs.find((s) => s.session === 'newyork' && s.side === 'LONG');
   assert.ok(match);

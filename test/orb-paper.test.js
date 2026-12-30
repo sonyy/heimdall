@@ -80,9 +80,22 @@ test('summarizeTrades computes win rate, pnl, drawdown', () => {
   assert.equal(s.lose, 1);
   assert.equal(s.open, 1);
   assert.equal(s.winRate, 66.67);
+  assert.equal(s.winRateNet, 66.67);
   assert.equal(s.totalPnlPct, 13);
   assert.equal(s.avgPnlPct, 4.33);
   assert.equal(s.maxWin, 10);
   assert.equal(s.maxLose, -5);
   assert.equal(s.equity, 113);
+});
+
+test('winRateNet counts positive net PnL over all closed (incl. EOD), winRate is TP/(TP+SL)', () => {
+  const trades = [
+    { result: 'TP', pnl_pct: 0.6 },
+    { result: 'SL', pnl_pct: -1.2 },
+    { result: 'EOD', pnl_pct: -0.2 },
+    { result: 'OPEN', pnl_pct: null },
+  ];
+  const s = summarizeTrades(trades);
+  assert.equal(s.winRate, 50);      // 1 TP / (1 TP + 1 SL)
+  assert.equal(s.winRateNet, 33.33); // 1 positive net / 3 closed
 });

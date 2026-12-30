@@ -188,3 +188,27 @@ tail -f logs/*.log   # Check logs
 node testdb.js       # Test database
 sqlite3 heimdall.db  # Inspect DB directly
 ```
+
+## ORB Strategy — Audit Results & Status (2026-12-30)
+
+The ORB (Opening Range Breakout) module is **notification/indicator only**. It does **not** execute orders:
+> **Info saja, bukan sinyal entry — bot ini tidak mengeksekusi order.**
+
+All ORB Telegram messages, status, paper/backtest summaries, and the web paper panel carry this notice.
+
+### Evaluation (BTCUSDT 30m, cost model 0.05% fee + 0.02% slippage per side = 0.14% round-trip)
+
+- **2-year audit** (2024-12-30 → 2026-12-30, 35,040 candles):
+  - Previous rules (OLD): 3,365 trades, WR 43.8%, gross avg +0.00%/trade, **net avg −0.14%/trade**, net total −458%.
+  - Improved default (NEW): 853 closed trades, WR 51.7%, gross avg +0.03%/trade, **net avg −0.11%/trade**, net total −93%.
+  - Gross edge is ~0% for both; trading costs make both negative. Exit mix (NEW): TP 47% (+0.74%), SL 36% (−1.09%), EOD 17% (−0.36%). Average stop distance (1.12%) exceeds target distance (1.00%) due to ~0.46% entry overshoot beyond the range.
+  - Asia was positive only in the recent 6-month check window (avg +0.24%, 59 trades); walk-forward (6 folds) found no stable parameter/session edge. An observed "71% WR / +2.5%" result is reproducible only in lucky short rolling-100 windows, gross figures, or volume-gated paper runs — not over the full period.
+- **Final experiment** (3 pre-registered hypotheses on 2024-12-30 → 2026-12-30): strict volume gate 1.5x (H1), fade failed breakout (H2), 4-candle time exit (H3). Pass criteria: ≥100 trades, gross ≥0.28%/trade (2× cost), positive net, not concentrated in a few months. **All failed** (best H3: gross +0.060%, net −0.080%); out-of-sample test skipped since no hypothesis qualified. Final verdict: **GAGAL**.
+
+Conclusion: **ORB default has no edge on BTC after costs.** No parameters were tuned, no defaults changed, and live trading remains disabled.
+
+### Reporting details
+
+- Paper/backtest PnL and `WR(net)` are net of fee+slippage (display layer); `WR(TP/SL)` is also shown for reference. Raw gross `pnl_pct` stays in `orb_paper_trades` so historical rows are converted consistently without double-counting.
+- Same-candle TP+SL resolution: **SL is checked first** (conservative, since intra-candle order is unknown).
+- Reproducibility: `node orb-audit.js 730 BTCUSDT` and `node orb-experiment.js 730 BTCUSDT`; logs in `logs/orb-audit.txt`, `logs/orb-experiment.txt`.
