@@ -12,12 +12,20 @@ function pnlPct(side, entry, exit) {
   return side === 'SHORT' ? (entry - exit) / entry * 100 : (exit - entry) / entry * 100;
 }
 
+function utcDayStart(ts) {
+  const d = new Date(ts);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
 function simulate(signal, candles, cfg, opts = {}) {
   const maxBars = opts.maxBars || null; // H3: time exit after N bars
+  const nextMidnight = utcDayStart(signal.breakTime) + 86400000; // EOD cutoff: parity with engine backtest & audit
   let barsHeld = 0;
   let last = null;
   for (const c of candles) {
     if (c.openTime <= signal.breakTime) continue;
+    if (c.openTime >= nextMidnight) break;
     last = c;
     barsHeld++;
     if (signal.side === 'LONG') {

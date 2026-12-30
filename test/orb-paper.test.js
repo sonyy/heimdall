@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {
   pnlPctFor,
   resolveExit,
+  resolveExitByDay,
   summarizeTrades,
 } = require('../lib/orb-paper');
 
@@ -98,4 +99,58 @@ test('winRateNet counts positive net PnL over all closed (incl. EOD), winRate is
   const s = summarizeTrades(trades);
   assert.equal(s.winRate, 50);      // 1 TP / (1 TP + 1 SL)
   assert.equal(s.winRateNet, 33.33); // 1 positive net / 3 closed
+});
+
+test('resolveExitByDay applies EOD cutoff at next UTC midnight', () => {
+  const dayStart = Date.parse('2026-12-23T00:00:00.000Z');
+  const MIN = 60000;
+  const DAY = 1440 * MIN;
+  const breakTime = dayStart + 10 * MIN;
+  const sig = { side: 'LONG', entry: 100, tp: 110, sl: 95, breakTime };
+  const candles = [
+    candle(dayStart + 20 * MIN, 100, 96, 99),
+    candle(dayStart + DAY + 5 * MIN, 120, 96, 115),
+  ];
+  const r = resolveExitByDay(sig, candles);
+  assert.equal(r.result, 'EOD');
+  assert.equal(r.exitTime, dayStart + 20 * MIN);
+  assert.equal(r.exitPrice, 99);
+});
+
+test('resolveExitByDay ignores TP/SL hits at or after midnight', () => {
+  const dayStart = Date.parse('2026-12-23T00:00:00.000Z');
+  const MIN = 60000;
+  const DAY = 1440 * MIN;
+  const breakTime = dayStart + 10 * MIN;
+  const sig = { side: 'LONG', entry: 100, tp: 110, sl: 95, breakTime };
+  const candles = [
+    candle(dayStart + 20 * MIN, 100, 96, 99),
+    candle(dayStart + DAY + 5 * MIN, 120, 96, 115), // TP level hit after midnight
+  ];
+  const r = resolveExitByDay(sig, candles);
+  assert.equal(r.result, 'EOD');
+  assert.equal(r.exitPrice, 99);
+  // without cutoff the after-midnight candle would close as TP (the old paperTick behavior)
+  const rFull = resolveExit(sig, candles);
+  assert.equal(rFull.result, 'TP');
+});
+
+test('resolveExitByDay still detects TP before midnight', () => {
+  const dayStart = Date.parse('2026-12-23T00:00:00.000Z');
+  const MIN = 60000;
+  const DAY = 1440 * MIN;
+  const breakTime = dayStart + 10 * MIN;
+  const sig = { side: 'LONG', entry: 100, tp: 110, sl: 95, breakTime };
+  const candles = [
+    candle(dayStart + 20 * MIN, 100, 96, 99),
+    candle(dayStart + 30 * MIN, 111, 104, 109),
+  ];
+  const r = resolveExitByDay(sig, candles);
+  assert.equal(r.result, 'TP');
+  assert.equal(r.exitPrice, 110);
+  // candle at/after midnight must not change the outcome
+  const candles2 = candles.concat([candle(dayStart + DAY + 5 * MIN, 130, 96, 125)]);
+  const r2 = resolveExitByDay(sig, candles2);
+  assert.equal(r2.result, 'TP');
+  assert.equal(r2.exitPrice, 110);
 });
