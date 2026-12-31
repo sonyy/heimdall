@@ -6,6 +6,7 @@ module.exports = {
     env: {
       NODE_OPTIONS: '--max-old-space-size=192',
       CMC_KEYLESS: '1',
+      CMC_API_KEY: process.env.CMC_API_KEY || (require('fs').existsSync('/home/ubuntu/heimdall/.env') ? (require('fs').readFileSync('/home/ubuntu/heimdall/.env','utf8').match(/^CMC_API_KEY=(.*)$/m)||[])[1] : undefined),
       BOT_TOKEN: require('fs').existsSync('/home/ubuntu/heimdall/.tele-env.json') ? require('/home/ubuntu/heimdall/.tele-env.json').BOT_TOKEN : undefined,
       CHAT_ID: require('fs').existsSync('/home/ubuntu/heimdall/.tele-env.json') ? require('/home/ubuntu/heimdall/.tele-env.json').CHAT_ID : undefined,
     },
@@ -27,6 +28,7 @@ module.exports = {
     env: {
       NODE_OPTIONS: '--max-old-space-size=192',
       CMC_KEYLESS: '1',
+      CMC_API_KEY: process.env.CMC_API_KEY || (require('fs').existsSync('/home/ubuntu/heimdall/.env') ? (require('fs').readFileSync('/home/ubuntu/heimdall/.env','utf8').match(/^CMC_API_KEY=(.*)$/m)||[])[1] : undefined),
     },
     max_restarts: 20,
     restart_delay: 3000,

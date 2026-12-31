@@ -154,3 +154,15 @@ test('resolveExitByDay still detects TP before midnight', () => {
   assert.equal(r2.result, 'TP');
   assert.equal(r2.exitPrice, 110);
 });
+
+test('resolveExitByDay stays OPEN intraday when no TP/SL and day not ended (no next-midnight candle)', () => {
+  const breakTime = Date.parse('2026-12-31T00:30:00Z');
+  const sig = { side: 'LONG', entry: 51037.86, tp: 51600, sl: 50500, breakTime };
+  const candles = [
+    candle(Date.parse('2026-12-31T00:30:00Z'), 51100, 50900, 51050),
+    candle(Date.parse('2026-12-31T01:00:00Z'), 51500, 51100, 51426.26),
+  ];
+  const r = resolveExitByDay(sig, candles);
+  assert.equal(r.result, 'OPEN');
+  assert.equal(r.exitPrice, null);
+});
