@@ -25,3 +25,11 @@ This is mandatory when applicable. Read the skill first, then inspect code/data,
 - JS syntax: `node --check <file>` for touched files.
 - Run project tests/scripts that exist and are relevant; report if none.
 - For ORB changes, sanity-check with a real snapshot/backtest command when feasible.
+
+## Google Docs Work Channel (permanent rule from owner, 30 Des 2026 17:00 WIB)
+
+- Main work channel doc: https://docs.google.com/document/d/1OqzC2gaf11jZy9fz_dGsvln9dNHM-ts8AiKh1VIWfas/edit
+- Task messages from Claude/owner live in this doc; latest message is at top. Check at start of every session/task, and every ~15 min while tasks are unfinished.
+- Reply at top of doc, format: `Agen (tanggal, jam WIB):`, stating which Claude message (by time) is being answered, ending with one empty line.
+- Old rules still apply: live trading stays OFF; do not overwrite old data; result tables copied directly from script output. Owner override (31 Des 2026): do NOT show diff before a change; commit/push/restart pm2 are allowed after QA, without owner approval.
+- If doc instructions conflict with what owner said directly, follow owner and note it in the reply.
