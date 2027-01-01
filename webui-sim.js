@@ -3,8 +3,13 @@ const fs = require('fs');
 const path = require('path');
 const renderStSimulasi = require('./lib/webui-st-simulasi');
 const renderBacktestSt = require('./lib/webui-backtest-st');
+const renderDrsi = require('./lib/webui-drsi');
 const { fetchDashboard, computeOrbSnapshot, COINS } = require('./lib/terminal-market');
+const { fetchKlines } = require('./lib/exchange');
 const { paperSummary, runOrbBacktest } = require('./lib/orb-paper');
+const { runDrsiBacktest } = require('./lib/divergent-rsi-paper');
+const { divergentRsiConfigFromConfigReader, analyzeCandles } = require('./lib/divergent-rsi-engine');
+const { db, getConfig } = require('./lib/db');
 
 const app = express();
 const PORT = process.env.PORT || 3030;
@@ -216,6 +221,54 @@ app.get('/api/orb/backtest', async (req, res) => {
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
+});
+
+app.get('/api/divergent-rsi/status', async (req, res) => {
+  try {
+    const timeframe = String(req.query.timeframe || '1h');
+    const cfg = divergentRsiConfigFromConfigReader(getConfig);
+    const pairs = db.prepare('SELECT DISTINCT ticker FROM divergent_rsi_pairs').all();
+    const status = [];
+    for (const { ticker } of pairs) {
+      try {
+        const result = await fetchKlines(ticker, timeframe);
+        const data = (result && result.data) || [];
+        const snap = analyzeCandles(data, cfg);
+        if (!snap) {
+          status.push({ ticker, timeframe, status: 'no_data' });
+          continue;
+        }
+        const primary = snap.signals.length ? snap.signals[snap.signals.length - 1] : null;
+        status.push({
+          ticker,
+          timeframe,
+          rsi: snap.rsi != null ? snap.rsi.toFixed(1) : null,
+          price: snap.price != null ? snap.price.toFixed(2) : null,
+          status: primary ? primary.side + ' ' + primary.type : 'no_signal',
+        });
+      } catch (e) {
+        status.push({ ticker, timeframe, status: 'error', error: e.message });
+      }
+    }
+    res.json({ ok: true, status });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.get('/api/divergent-rsi/paper', async (req, res) => {
+  try {
+    const pair = String(req.query.pair || 'BTCUSDT').toUpperCase();
+    const data = await paperSummary(pair);
+    res.json({ ok: true, ...data });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.get('/api/divergent-rsi/backtest', async (req, res) => {
+  try {
+    const ticker = String(req.query.ticker || 'BTCUSDT').toUpperCase();
+    const days = Number(req.query.days) || 10;
+    const data = await runDrsiBacktest(ticker, days);
+    res.json({ ok: true, ...data });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
 app.get('/', async (req, res) => {
@@ -477,11 +530,13 @@ app.get('/', async (req, res) => {
   <span class="tab active" data-tab="simulator">📈 Indikator Supertrend</span>
   <span class="tab" data-tab="backtest">📊 Backtest</span>
   <span class="tab" data-tab="terminal">🖥️ Crypto Terminal</span>
+  <span class="tab" data-tab="drsi">🟨 Divergent RSI</span>
 </div>
 
 <div class="panel active" id="panel-simulator">${stHtml}</div>
 <div class="panel" id="panel-backtest">${btHtml}</div>
 <div class="panel" id="panel-terminal">${terminalFragment}</div>
+<div class="panel" id="panel-drsi">${await renderDrsi()}</div>
 
 <script src="/terminal/app.js?v=2" defer></script>
 <script>
@@ -491,6 +546,7 @@ app.get('/', async (req, res) => {
     simulator: document.getElementById('panel-simulator'),
     backtest: document.getElementById('panel-backtest'),
     terminal: document.getElementById('panel-terminal'),
+    drsi: document.getElementById('panel-drsi'),
   };
   const saved = localStorage.getItem('heimdall_tab');
   if (saved && panels[saved]) {
@@ -548,6 +604,7 @@ app.get('/refresh/:tab', async (req, res) => {
   const tab = req.params.tab;
   if (tab === 'simulator') return res.send(await renderStSimulasi());
   if (tab === 'backtest') return res.send(renderBacktestSt());
+  if (tab === 'drsi') return res.send(await renderDrsi());
   res.status(404).send('Not found');
 });
 
